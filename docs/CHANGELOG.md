@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.5.0 (2026-12-14)
+
+补模板真实使用验证与两项科学正确性启发式。
+
+- template_preservation_test.py：证明 build_deck.py 真实复用模板母版/版式（母版页脚保留、版式数量不变），
+  起始稿就地编辑（旧内容清除、多余页移除、页脚保留）。
+- validate_plan.py 两项启发式（WARNING）：measurement/stated_conclusion 引用示意/流程/框图 → 预警「示意图当数据」；
+  第一人称 claim 但 quote 报告他人工作 → 预警「他人结果当本文结果」。
+- negative_controls_test.py：新增 schematic-as-data、other-work-as-ours 两个反例，21→23 项。
+
 ## 0.4.0 (2026-12-14)
 
 补图注/单位保留与表格渲染，负对照增至 21 项。
