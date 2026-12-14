@@ -16,6 +16,19 @@ EVIDENCE_KEYS = ("section", "figure_or_table", "page", "quote", "role")
 CLAIM_TYPES = {"measurement", "stated_conclusion", "inference", "context"}
 STRENGTHS = {"strong", "moderate", "weak", "unverified"}
 
+# Heuristics for the two science-correctness traps named in the challenge:
+# a schematic used as data, and another group's result presented as this work's.
+SCHEMATIC_HINTS = re.compile(
+    r"schematic|overview|workflow|diagram|pipeline|framework|architecture|示意|流程|概览|框图|架构|总览",
+    re.I,
+)
+FIRST_PERSON = re.compile(r"\b(we|our|ours)\b|我们|本文|本工作|本研究|本项", re.I)
+OTHER_WORK = re.compile(
+    r"\b(they|their|theirs)\b|previous\s+work|prior\s+work|previous\s+study|"
+    r"prior\s+study|existing\s+work|他们|前人|先前|已有工作|已有研究|文献",
+    re.I,
+)
+
 
 def error(msg):
     print(f"VIOLATION: {msg}")
@@ -299,6 +312,25 @@ def main():
             w = strong_assertion_in(claim, zh_words=("证明", "证实"), en_stems=("prove",))
             if w:
                 warn(f"slide #{idx} ({title}) evidence_strength=moderate but claim uses strong assertion {w!r}")
+
+        # schematic-as-data heuristic: a measurement/stated-conclusion claim should cite a
+        # data figure; citing a schematic/diagram/overview for a measured result is a red flag.
+        if claim_type in ("measurement", "stated_conclusion"):
+            cited_text = " ".join(
+                [text_of(ev.get("quote")) for ev in (slide.get("evidence") or []) if isinstance(ev, dict)]
+                + [text_of(fg.get("caption")) for fg in (slide.get("figures") or []) if isinstance(fg, dict)]
+            )
+            if SCHEMATIC_HINTS.search(cited_text):
+                warn(f"slide #{idx} ({title}) claim_type={claim_type} but cited figure/quote looks like a schematic, not data")
+
+        # other-work-as-ours heuristic: a first-person measurement/conclusion should not be
+        # anchored only to a quote that reports someone else's work.
+        if claim_type in ("measurement", "stated_conclusion") and FIRST_PERSON.search(claim):
+            other_text = " ".join(
+                [text_of(ev.get("quote")) for ev in (slide.get("evidence") or []) if isinstance(ev, dict)]
+            )
+            if OTHER_WORK.search(other_text) and not FIRST_PERSON.search(other_text):
+                warn(f"slide #{idx} ({title}) first-person claim but evidence quote reports other work (他人结果当本文结果风险)")
 
         t = slide.get("time_seconds")
         if isinstance(t, (int, float)) and t >= 0:
