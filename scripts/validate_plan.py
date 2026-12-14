@@ -215,6 +215,17 @@ def main():
         if not notes:
             ok = error(f"slide #{idx} ({title}) missing notes")
 
+        # Long title heuristic: a slide title over ~80 chars will not fit a
+        # standard title placeholder at >=28pt without shrinking/overflowing.
+        if len(title) > 80:
+            warn(f"slide #{idx} title is {len(title)} chars (>80); shorten it or move detail to points")
+
+        # one sentence per claim: block multi-sentence claims (the page should
+        # carry ONE claim the audience remembers; the rest go to points/notes).
+        sentence_count = len([s for s in re.split(r"[。．.?!；;]", claim) if s.strip()])
+        if sentence_count > 1:
+            warn(f"slide #{idx} ({title}) claim has {sentence_count} sentences; keep one claim per page")
+
         evidence = slide.get("evidence")
         if not isinstance(evidence, list) or not evidence:
             ok = error(f"slide #{idx} ({title}) must have non-empty evidence[]")
@@ -289,6 +300,21 @@ def main():
     expected = list(range(1, len(slides) + 1))
     if sorted(indices) != expected:
         ok = error(f"slide indices must be 1..{len(slides)} continuous, got {sorted(indices)}")
+
+    # Cross-page no-repetition: no two slides may carry the same one-sentence
+    # claim (a repeated claim means the page structure re-reads instead of
+    # advancing the narrative).
+    claim_seen = {}
+    for slide in slides:
+        c = re.sub(r"\s+", "", text_of(slide.get("claim"))).lower()
+        if c:
+            idx = slide.get("index")
+            if c in claim_seen:
+                ok = error(
+                    f"slide #{idx} claim repeats slide #{claim_seen[c]}: "
+                    f"{text_of(slide.get('claim'))[:60]!r}")
+            else:
+                claim_seen[c] = idx
 
     if isinstance(duration, (int, float)):
         qa_reserve = plan.get("qa_reserve_seconds")
