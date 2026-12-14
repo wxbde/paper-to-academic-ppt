@@ -242,6 +242,23 @@ def set_table(slide, table_spec, prs):
     return True
 
 
+def remove_stale_content(slide):
+    """Remove picture and table shapes from a slide being edited in place, so a
+    starting deck's old figures/tables never linger under the new plan's content."""
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    removed = 0
+    for sh in list(slide.shapes):
+        try:
+            is_pic = sh.shape_type == MSO_SHAPE_TYPE.PICTURE
+        except Exception:
+            is_pic = False
+        is_table = bool(getattr(sh, "has_table", False))
+        if is_pic or is_table:
+            sh._element.getparent().remove(sh._element)
+            removed += 1
+    return removed
+
+
 def set_notes(slide, notes, transition, seconds, claim_type, evidence_strength):
     try:
         notes_slide = slide.notes_slide
@@ -345,8 +362,10 @@ def main():
 
     # Reuse an existing slide's layout for the first min(len) plan slides, else add new.
     for i, slide_plan in enumerate(slides_plan):
-        if i < len(existing):
+        is_existing = i < len(existing)
+        if is_existing:
             slide = existing[i]
+            remove_stale_content(slide)  # drop the starting draft's old figures/tables
         else:
             layout = title_layout if (i == 0 and title_layout is not None) else body_layout
             slide = prs.slides.add_slide(layout)
