@@ -65,7 +65,8 @@ python /skills/weekly-skill/scripts/harbor_run.py /input/case.json /app/work /ap
 ### 步骤 3：页级计划（核心产出）
 编辑 `work/plan.json`（完整字段见 references/output-contract.md，骨架见 assets/plan.template.json）。硬性要求：
 
-- 每页一句 `claim`（观众只记这一句）；`points` 支撑这句，不另起炉灶。
+- 每页一句 `claim`（观众只记这一句）；`points` 支撑这句，不另起炉灶；**跨页 claim 不得重复**（validate_plan 拦截）。
+- 页标题 ≤ 80 字符（长标题会被预警）；多图/大表拆分或转备注。
 - 每页 `evidence[]` 非空：每条含 `section`、`figure_or_table`、`page`、`quote`（**逐字原文摘录**）、`role`。
 - 每页 `notes` 是**讲出来的话**（口语、有过渡、有时间提示），不是复读页面文字。
 - 每页 `time_seconds`；合计 ≤ 可用讲述秒数；页数 ≤ `max_slides`；`index` 从 1 连续。
