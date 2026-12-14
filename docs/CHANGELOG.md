@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.6.0 (2026-12-14)
+
+补真实 PDF 端到端验证与起始稿旧内容清除。
+
+- real_pdf_test.py：用 fpdf2（仅测试夹具依赖，非运行时依赖）生成真实多页 PDF，验证 pdftotext 抽取标题/章节/
+  图注/表注/页码拆分/数字原样保留（7 项）。
+- build_deck.py：`remove_stale_content` 就地编辑起始稿时清除旧图片/旧表格，避免旧图残留。
+- template_preservation_test.py：新增「旧图清除」反例，2→3 项。
+- measure_efficiency.py：新增 n_automated_validation_checks（18 项自动校验 = 人工修改页数下降的代理指标）。
+
 ## 0.5.0 (2026-12-14)
 
 补模板真实使用验证与两项科学正确性启发式。
