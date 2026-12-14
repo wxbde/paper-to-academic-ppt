@@ -61,6 +61,13 @@ def run_validate(plan_path, source_text=None, extra=None):
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
+def _fig_caption_missing(d):
+    d["slides"][1]["figures"] = [{"id": "Fig. 1", "page": 2, "caption": "NOT_IN_SOURCE_CAPTION_XYZ"}]
+    d["slides"][1]["evidence"].append({"section": "2", "figure_or_table": "Fig. 1",
+                                       "page": 2, "quote": "q2", "role": "support"})
+    return d
+
+
 def broken_variants():
     out = []
     # (name, mutate_fn, expected_fragment)
@@ -71,7 +78,9 @@ def broken_variants():
     out.append(("quote_not_in_source", lambda d: d["slides"][0]["evidence"][0].update({"quote": "NOT_IN_SOURCE_XYZ"}), "quote not found"))
     out.append(("figure_not_in_source", lambda d: d["slides"][0]["evidence"][0].update({"figure_or_table": "Fig. 99"}), "figure_or_table not found"))
     out.append(("page_out_of_range", lambda d: d["slides"][0]["evidence"][0].update({"page": 99}), "out of range"))
+    out.append(("figure_caption_not_in_source", _fig_caption_missing, "caption not found"))
     out.append(("notes_repeat", lambda d: d["slides"][0].update({"notes": "C1"}), "notes repeat"))
+    out.append(("cross_page_dup_claim", lambda d: d["slides"][1].update({"claim": "C1"}), "claim repeats"))
     out.append(("time_exceeds", lambda d: d.update({"duration_seconds": 100, "qa_reserve_seconds": 0}), "exceeds"))
     out.append(("bad_indices", lambda d: d["slides"][1].update({"index": 5}), "continuous"))
     out.append(("missing_goal", lambda d: d.update({"talk_goal": ""}), "talk_goal"))
@@ -107,19 +116,30 @@ def main():
         mutate(d)
         fp = os.path.join(tmp, name + ".json")
         json.dump(d, open(fp, "w", encoding="utf-8"))
-        # quote/figure/page variants need source text to trigger their check
+        # quote/figure/page/caption variants need source text to trigger their check
         use_src = src if name in ("quote_not_in_source", "figure_not_in_source",
-                                  "page_out_of_range") else None
+                                  "page_out_of_range", "figure_caption_not_in_source") else None
         rc, text = run_validate(fp, source_text=use_src)
         if rc == 0:
             failures.append("%s: should FAIL but passed" % name)
         elif frag.lower() not in text.lower():
             failures.append("%s: failed but not on expected fragment %r" % (name, frag))
 
+    # 4. claim number with no verbatim anchor -> non-blocking WARNING (caught, not silent)
+    d = base_plan()
+    d["slides"][0]["claim"] = "C1 improves by 42.7 units"
+    fp = os.path.join(tmp, "unanchored_number.json")
+    json.dump(d, open(fp, "w", encoding="utf-8"))
+    rc, text = run_validate(fp, source_text=src)
+    if rc != 0:
+        failures.append("unanchored_number: should WARN (exit 0) but failed")
+    elif "rewrite/fabrication risk" not in text:
+        failures.append("unanchored_number: warning fragment not emitted")
+
     print(json.dumps({
         "name": "negative_controls_test",
-        "checks": 2 + len(broken_variants()),
-        "passed": 2 + len(broken_variants()) - len(failures),
+        "checks": 2 + len(broken_variants()) + 1,
+        "passed": 2 + len(broken_variants()) + 1 - len(failures),
         "failed": len(failures),
         "failures": failures,
     }, ensure_ascii=False, indent=2))
