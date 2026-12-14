@@ -85,6 +85,8 @@
       "evidence_strength": "strong",
       "points": ["Fig. 1 shows the main result.", "Table 1 lists the ablations."],
       "figures": [{"id": "Fig. 1", "page": 1, "caption": "Main result", "image_path": null}],
+      "table": {"header": ["Metric", "Value"],
+                "rows": [["Metric Y improvement", "12.3 +/- 0.4 %"]]},
       "evidence": [
         {"section": "3 Results", "figure_or_table": "Fig. 1", "page": 1,
          "quote": "Method X achieves 12.3 +/- 0.4 percent.",
