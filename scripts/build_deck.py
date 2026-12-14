@@ -318,13 +318,34 @@ def main():
             layout = title_layout if (i == 0 and title_layout is not None) else body_layout
             slide = prs.slides.add_slide(layout)
 
-        set_title(slide, text_of(slide_plan.get("title")) or f"Slide {i + 1}")
+        if not set_title(slide, text_of(slide_plan.get("title")) or f"Slide {i + 1}"):
+            # Template exposes no title placeholder: add an explicit title box.
+            tbox = slide.shapes.add_textbox(Inches(0.5), Inches(0.35),
+                                            Inches(12.3), Inches(0.9))
+            tbox.text_frame.text = text_of(slide_plan.get("title")) or f"Slide {i + 1}"
         text_ph = set_body(
             slide,
             text_of(slide_plan.get("claim")),
             [text_of(p) for p in slide_plan.get("points", []) if text_of(p)],
             figure_refs(slide_plan),
         )
+        if text_ph is None:
+            # Template exposes no body/object placeholder: fall back to an
+            # explicit text box so the claim is never silently dropped.
+            box = slide.shapes.add_textbox(
+                Inches(0.5), Inches(1.5), Inches(12.3), Inches(5.2))
+            tf = box.text_frame
+            tf.word_wrap = True
+            try:
+                tf.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+            except Exception:
+                pass
+            lines = [text_of(slide_plan.get("claim"))] + \
+                [text_of(p) for p in slide_plan.get("points", []) if text_of(p)]
+            for li, ln in enumerate(lines):
+                para = tf.paragraphs[0] if li == 0 else tf.add_paragraph()
+                para.text = ln
+                para.level = 0 if li == 0 else 1
         images = figure_images(slide_plan, plan_dir)
         if images:
             place_figures(slide, images, text_ph, prs)
