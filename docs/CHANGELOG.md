@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.7.0 (2026-12-14)
+
+自检修复 + 全流程集成回归。
+
+- harbor_run.py：修复 `sources` 被探测列表覆盖导致模板来源丢失的 bug（现合并 paper+template）；
+  `uncertainty`/`limits` 改为列表拼接，不再因 make_result 产出非空而丢渲染/校验提示。
+- harbor_integration_test.py：真实 PDF + 真实模板 + case.json 跑 harbor_run 两阶段，验证 deck/evidence_map/
+  speaker_notes/result.json 全产物、output_contract 全字段、sources 含 paper+template、渲染缺失诚实 partial（9 项）。
+
 ## 0.6.0 (2026-12-14)
 
 补真实 PDF 端到端验证与起始稿旧内容清除。
