@@ -5,12 +5,12 @@
 | 评分维度 | 分值 | 支撑点（文件 / 机制） |
 |-|-|-|
 | 实际效果·完成度 | 15 | SKILL.md 工作流；harbor_run.py 两阶段端到端：论文→plan→可编辑 PPTX→PDF/PNG→result.json |
-| 实际效果·正确性 | 15 | 数字/单位/图表编号逐字搬运 + validate_plan.py 的 quote 逐字核对 / 图表编号存在性 / 图注张冠李戴 / claim 数字原文锚点 / 页码越界；verify_deck.py 核对成品标题/claim/图表真实挂上 |
-| 实际效果·完整性 | 5 | 六要素覆盖：主线(spine)/页结构(slides)/图表引用(figures+evidence)/讲解(notes+speaker_notes.md)/模板(build_deck 复用母版)/渲染(preview) |
+| 实际效果·正确性 | 15 | 数字/单位/图表编号逐字搬运 + validate_plan.py 的 quote 逐字核对 / 图表编号存在性 / 图注张冠李戴 / claim 数字原文锚点 / 示意图当数据 / 他人结果当本文结果 / 页码越界；verify_deck.py 核对成品标题/claim/图表真实挂上 |
+| 实际效果·完整性 | 5 | 六要素覆盖：主线(spine)/页结构(slides)/图表引用(figures+evidence)/讲解(notes+speaker_notes.md)/模板(build_deck 复用母版，template_preservation_test 验证)/渲染(preview) |
 | 实际效果·可核验 | 5 | evidence_map.json 每页→章节/图表/页码/原文；plan.json + validation 保留；render_record |
 | 使用增益·质量 | 15 | baseline_compare.py 8 维对照（naive 0.25 → skill 1.0）；跨页不复读 + 一页一句校验 |
 | 使用增益·效率 | 5 | measure_efficiency.py：端到端约 1s、6 项自动化操作；LLM 只写 plan.json |
-| 使用增益·可验证 | 5 | 同输入同约束对照 + stability_test.py 确定性 + negative_controls_test.py 反例（21/21） |
+| 使用增益·可验证 | 5 | 同输入同约束对照 + stability_test.py 确定性 + negative_controls_test.py 反例（23/23）+ template_preservation_test.py |
 | 创新·能力 | 5 | 证据逐字核对、页级主张、问答准备、取舍记录 |
 | 创新·方法 | 5 | 显式 plan.json 中间表示 + 纯标准库 OOXML 回退 |
 | 创新·证据 | 5 | docs/innovation_evidence.md + negative_controls 18/18 |
