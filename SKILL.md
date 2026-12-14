@@ -77,7 +77,8 @@ python /skills/weekly-skill/scripts/harbor_run.py /input/case.json /app/work /ap
 `python validate_plan.py work/plan.json --source-text work/source_text.json --duration <秒> --max-slides <页数>`。
 `--source-text` 逐条核对：quote 是否真在原文（去掉引注/标点/换行后逐字比对）、figure_or_table 编号是否真在原文、
 figures[].caption 图注是否逐字在原文、page 是否在页码范围、claim 中的数字是否能在 evidence quote 里找到原文锚点。
-不过就逐条修，不跳过。任何字段不得残留 `PLACEHOLDER`。
+另有两项启发式预警：measurement/stated_conclusion 不得引用示意/流程/框图（示意图当数据），第一人称 claim 不得
+只用报告他人工作的 quote 支撑（他人结果当本文结果）。不过就逐条修，不跳过。任何字段不得残留 `PLACEHOLDER`。
 
 ### 步骤 5：生成可编辑演示
 - `python build_deck.py --plan work/plan.json --template <模板> --out work/deck.pptx`：用 python-pptx 打开模板、
