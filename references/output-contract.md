@@ -45,6 +45,7 @@
       "evidence_strength": "strong|moderate|weak|unverified",
       "points": ["支撑要点1", "支撑要点2"],
       "figures": [{"id": "Fig. 3", "page": 7, "caption": "…", "image_path": "figures/fig3.png"}],
+      "table": {"header": ["列名1", "列名2"], "rows": [["值1", "值2"]]},
       "evidence": [{"section": "3.2", "figure_or_table": "Fig. 3", "page": 7, "quote": "逐字原文", "role": "support"}],
       "notes": "讲稿：说什么、指哪里、用多少秒",
       "transition": "衔接下一句",
@@ -64,7 +65,9 @@
 `dropped`（删除）/ `moved_to_backup`（转备用页）/ `merged`（并入他页）。缺它会触发校验警告。
 
 `figures[]` 的 `image_path` 可选但强烈建议填：指向从源材料渲染出的图表 PNG（相对 plan.json 所在目录）。
-build_deck.py 会把它挂到页面右侧；不填则页面只有「证据：Fig. N (p.M)」文字引用，无真实图。
+build_deck.py 会把它挂到页面右侧；不填则页面只有「证据：Fig. N (p.M)」文字引用，无真实图。`figures[].caption`
+须逐字来自源材料（validate 会核对，防止张冠李戴）。`table` 可选：`header` + `rows`，build_deck.py 渲染为真实表格；
+大表格只保留关键行/列（每页 ≤6 行），完整表格转备用页或备注。每页图最多 2 张。
 `slides[]` 每项必填：`index`、`title`、`claim`、`evidence[]`（非空）、`notes`、`time_seconds`。
 `evidence[]` 每项必填：`section`、`figure_or_table`、`page`、`quote`、`role`。
 
@@ -86,7 +89,10 @@ build_deck.py 会把它挂到页面右侧；不填则页面只有「证据：Fig
 
 7. 每条 `quote` 去掉引注 `[n]`、标点、换行后，是否在源材料全文里逐字出现；不在 → 违规（防编造/凭记忆转述）；
 8. 每条 `figure_or_table` 编号是否在源材料出现；不在 → 违规；
-9. 每条 `page` 是否落在 `pages` 的页码范围内；越界 → 违规。
+9. 每条 `page` 是否落在 `pages` 的页码范围内；越界 → 违规；
+10. `figures[].caption` 图注是否在源材料逐字出现；不在 → 违规（防图表张冠李戴）；
+11. `claim` 中的数字是否能在 `evidence[].quote` 里找到原文锚点；找不到 → 预警（数值被改写的风险）；
+12. 跨页 `claim` 不得重复（重复 → 违规）；页标题 >80 字符、claim 多句 → 预警。
 
 任一不满足 → 非零退出并逐条打印，按报错修改后重跑。
 
