@@ -76,14 +76,17 @@ python /skills/weekly-skill/scripts/harbor_run.py /input/case.json /app/work /ap
 ### 步骤 4：校验计划（硬门槛）
 `python validate_plan.py work/plan.json --source-text work/source_text.json --duration <秒> --max-slides <页数>`。
 `--source-text` 逐条核对：quote 是否真在原文（去掉引注/标点/换行后逐字比对）、figure_or_table 编号是否真在原文、
-page 是否在页码范围。不过就逐条修，不跳过。任何字段不得残留 `PLACEHOLDER`。
+figures[].caption 图注是否逐字在原文、page 是否在页码范围、claim 中的数字是否能在 evidence quote 里找到原文锚点。
+不过就逐条修，不跳过。任何字段不得残留 `PLACEHOLDER`。
 
 ### 步骤 5：生成可编辑演示
 - `python build_deck.py --plan work/plan.json --template <模板> --out work/deck.pptx`：用 python-pptx 打开模板、
-  复用版式与母版、写标题/正文/备注，把 `figures[].image_path` 的图挂到页面右侧。
+  复用版式与母版、写标题/正文/备注，把 `figures[].image_path` 的图挂到页面右侧；`table` 字段渲染为真实表格。
 - **缺 python-pptx 时**：`python build_pptx.py work/plan.json work/deck.pptx --template <模板>`（纯标准库 OOXML，
   自动识别 plan.json，无第三方依赖）。
 - 模板与页面冲突：保留母版，改用「标题 + 内容」版式；放不下就拆页或转备注，不缩小字号硬塞、不覆盖模板配色。
+- **多图并列**：每页最多 2 张图（左右并排）；更多图拆页，不缩到看不清。**大表格**：只保留关键行/列上页（`table`），
+  完整表格挪备用页或转备注；每页表格 ≤ 6 行。
 
 ### 步骤 6：成品校验 + 渲染
 - `python verify_deck.py --plan work/plan.json --deck work/deck.pptx --evidence-map work/evidence_map.json
