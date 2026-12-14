@@ -37,9 +37,11 @@ python scripts/harbor_run.py /input/case.json /app/work /app/output
 
 同输入、同约束做「朴素基线（按章节贴段落，无 claim/evidence/notes/qa/取舍）vs 本 Skill」的 8 维对照：
 朴素基线在 claim/evidence/notes/spine/时长闭环/qa/omissions 等维几乎全 0，Skill 全 1（见 baseline_compare.py 输出）。
-`validate_plan.py` 的逐字核对能抓住「quote 不在原文 / 图表编号不存在 / 页码越界 / 备注复读页面 / 跨页重复主张 / 时长超限」等真实缺陷
-（negative_controls_test.py 18/18）。六类异常（页数超限/缺图/不可提取 PDF/模板占位符不足/字体缺失/渲染器缺失）人造触发均有诚实降级
-（exception_test.py 6/6）。稳定性测试覆盖抽取/脚手架/纯 OOXML 与 python-pptx 两种构建的确定性（5/5）。确定性流水线端到端约 1 秒、
-自动化 6 项原本需手动的操作（measure_efficiency.py），LLM 只写 plan.json。
+`validate_plan.py` 的逐字核对能抓住「quote 不在原文 / 图表编号不存在 / 图注张冠李戴 / 页码越界 / 备注复读页面 /
+跨页重复主张 / claim 数字无原文锚点 / 时长超限」等真实缺陷（negative_controls_test.py 21/21）。六类异常
+（页数超限/缺图/不可提取 PDF/模板占位符不足/字体缺失/渲染器缺失）人造触发均有诚实降级（exception_test.py 6/6）。
+稳定性测试覆盖抽取/脚手架/纯 OOXML 与 python-pptx 两种构建的确定性（5/5）。确定性流水线端到端约 1 秒、
+自动化 6 项原本需手动的操作（measure_efficiency.py），LLM 只写 plan.json；大表格渲染为真实表格、多图并排列
+各有明确规则。
 
 正式 3 案例的实际效果由平台 DeepSeek Harness 对照基础 Agent 运行得出；本仓库不预置正式案例答案。
