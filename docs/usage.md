@@ -36,6 +36,7 @@ python scripts/harbor_run.py /input/case.json /app/work /app/output
 | `stability_test.py` | 确定性回归 | `stability_test.py` |
 | `negative_controls_test.py` | 校验反例回归 | `negative_controls_test.py` |
 | `exception_test.py` | 六类异常处置回归 | `exception_test.py` |
+| `template_preservation_test.py` | 模板母版/起始稿真实使用回归 | `template_preservation_test.py` |
 
 ## 关键字段（plan.json）
 
