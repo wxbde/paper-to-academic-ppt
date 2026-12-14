@@ -60,17 +60,31 @@ def main():
         "final-deck content verification",
         "speaker notes + evidence map generation",
     ]
+    # Each automated validation check is a manual fix/verification a human would
+    # otherwise have to do page by page; this is the "人工修改页数下降" proxy.
+    validation_checks = [
+        "PLACEHOLDER 残留", "索引连续", "talk_goal/audience/spine 闭环",
+        "每页 claim/evidence 非空", "备注不复读页面", "时长闭环/页数上限",
+        "qa_prep 非空", "quote 逐字在原文", "figure_or_table 编号存在",
+        "figures[].caption 逐字在原文", "page 页码越界", "claim 数字原文锚点",
+        "跨页 claim 不复读", "claim_type/strength 枚举", "强度-措辞匹配",
+        "示意图当数据", "他人结果当本文结果", "页标题长度/一页一句",
+    ]
     report = {
         "name": "measure_efficiency",
         "pipeline_seconds": total,
         "steps": [{"step": s[0], "seconds": s[1], "ok": s[2]} for s in steps],
         "automated_operations": automated,
         "n_automated": len(automated),
+        "n_automated_validation_checks": len(validation_checks),
+        "validation_checks": validation_checks,
         "note": ("The LLM only writes plan.json (page claims + evidence + notes); "
                  "extraction, scaffolding, validation, deck build, content check, "
                  "notes/evidence-map export and result skeleton are all deterministic "
-                 "scripts. Rendering (LibreOffice) is excluded here and runs on the "
-                 "evaluator."),
+                 "scripts. Each of the %d automated validation checks is a manual "
+                 "fix/verification a naive flow would otherwise do page by page. "
+                 "Rendering (LibreOffice) is excluded here and runs on the evaluator."
+                 % len(validation_checks)),
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if all(s[2] for s in steps) else 1
