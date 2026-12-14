@@ -23,8 +23,9 @@ def log(msg):
 
 
 def read_text(path, encoding=UTF8):
-    """Read a UTF-8 text file. Falls back to latin-1 only as a last resort."""
-    for enc in (encoding, "utf-8-sig", "latin-1"):
+    """Read a UTF-8 text file. utf-8-sig is tried first so a leading BOM is
+    stripped; falls back to latin-1 only as a last resort."""
+    for enc in ("utf-8-sig", encoding, "latin-1"):
         try:
             with open(path, "r", encoding=enc) as fh:
                 return fh.read()
