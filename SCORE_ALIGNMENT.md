@@ -9,8 +9,8 @@
 | 实际效果·完整性 | 5 | 六要素覆盖：主线(spine)/页结构(slides)/图表引用(figures+evidence)/讲解(notes+speaker_notes.md)/模板(build_deck 复用母版，template_preservation_test 验证)/渲染(preview) |
 | 实际效果·可核验 | 5 | evidence_map.json 每页→章节/图表/页码/原文；plan.json + validation 保留；render_record |
 | 使用增益·质量 | 15 | baseline_compare.py 8 维对照（naive 0.25 → skill 1.0）；跨页不复读 + 一页一句校验 |
-| 使用增益·效率 | 5 | measure_efficiency.py：端到端约 1s、6 项自动化操作；LLM 只写 plan.json |
-| 使用增益·可验证 | 5 | 同输入同约束对照 + stability_test.py 确定性 + negative_controls_test.py 反例（23/23）+ template_preservation_test.py |
+| 使用增益·效率 | 5 | measure_efficiency.py：端到端约 1.7s、6 项自动化操作、18 项自动校验（人工修改页数下降代理）；LLM 只写 plan.json |
+| 使用增益·可验证 | 5 | 同输入同约束对照 + stability_test.py 确定性 + negative_controls_test.py 反例（23/23）+ template_preservation_test.py + real_pdf_test.py |
 | 创新·能力 | 5 | 证据逐字核对、页级主张、问答准备、取舍记录 |
 | 创新·方法 | 5 | 显式 plan.json 中间表示 + 纯标准库 OOXML 回退 |
 | 创新·证据 | 5 | docs/innovation_evidence.md + negative_controls 18/18 |
