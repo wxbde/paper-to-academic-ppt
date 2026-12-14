@@ -23,6 +23,14 @@ import common  # noqa: E402
 SECTION_RE = re.compile(
     r"^\s*(\d+(?:\.\d+)*)[\.\s]+([^\n]{2,120})$"
 )
+# Chinese-numbered headings: 一、引言 / 二.方法 / （三）结果 / 第一章 引言.
+_CN_NUM = "一二三四五六七八九十百零〇"
+CN_HEADING_RE = re.compile(
+    r"^\s*[（(]?\s*[" + _CN_NUM + r"]{1,6}\s*[）)]?\s*[、\.．]\s*(.{1,80})$"
+)
+CN_CHAPTER_RE = re.compile(
+    r"^\s*第\s*[\d" + _CN_NUM + r"]{1,6}\s*[章节部分篇]\s*(.{1,80})$"
+)
 MD_HEADING_RE = re.compile(r"^\s*(#{1,6})\s+(.+?)\s*#*\s*$")
 CAPTION_FIG_RE = re.compile(
     r"^\s*(?:Fig(?:ure)?\.?\s*\d+|\u56fe\s*\d+)\b", re.IGNORECASE
@@ -55,8 +63,8 @@ def read_material(path):
 
 
 def split_sections(text):
-    """Split raw text into a list of (heading, body) by numbered or Markdown
-    headings."""
+    """Split raw text into a list of (heading, body) by numbered, Chinese-numbered,
+    or Markdown headings."""
     lines = text.splitlines()
     sections = []
     cur_head = ""
@@ -64,16 +72,24 @@ def split_sections(text):
     for ln in lines:
         s = ln.strip()
         m = SECTION_RE.match(s)
+        cn = CN_HEADING_RE.match(s)
+        cch = CN_CHAPTER_RE.match(s)
         md = MD_HEADING_RE.match(s)
-        is_heading = (m and len(s) < 140) or (md and md.group(2).strip())
-        if is_heading:
-            heading = md.group(2).strip() if md else m.group(2)
-            if cur_head or cur_body:
-                sections.append((cur_head, "\n".join(cur_body)))
-            cur_head = heading
-            cur_body = []
+        if md and md.group(2).strip():
+            heading = md.group(2).strip()
+        elif cn:
+            heading = cn.group(1).strip()
+        elif cch:
+            heading = cch.group(1).strip()
+        elif m and len(s) < 140:
+            heading = m.group(2).strip()
         else:
             cur_body.append(ln)
+            continue
+        if cur_head or cur_body:
+            sections.append((cur_head, "\n".join(cur_body)))
+        cur_head = heading
+        cur_body = []
     if cur_head or cur_body:
         sections.append((cur_head, "\n".join(cur_body)))
     return sections
@@ -136,15 +152,18 @@ def extract(path):
 
 def _find_abstract(text):
     m = re.search(
-        r"(?:abstract|\u6458\u8981)\s*[:\u2014\u2013-]?\s*(.{40,4000})",
+        r"(?:abstract|\u6458\u8981)\s*[:\uff1a\u2014\u2013-]?\s*(.{40,4000})",
         text, re.I | re.S,
     )
     if not m:
         return ""
     body = m.group(1)
-    # stop at the next heading line
-    cut = re.search(r"\n\s*(?:\d+(?:\.\d+)*\.?\s+[A-Za-z\u4e00-\u9fff]|#{1,6}\s+)",
-                    body)
+    # stop at the next heading line (numbered, Markdown, or Chinese-numbered)
+    cut = re.search(
+        r"\n\s*(?:\d+(?:\.\d+)*\.?\s+[A-Za-z\u4e00-\u9fff]|#{1,6}\s+|"
+        r"[一二三四五六七八九十百零〇]{1,6}\s*[、\.．])",
+        body,
+    )
     if cut:
         body = body[: cut.start()]
     return common.normalize_ws(body)[:2500]
