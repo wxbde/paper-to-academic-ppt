@@ -42,7 +42,7 @@ def make_blank_template(path):
     return path
 
 
-def make_starting_deck(path, n=3):
+def make_starting_deck(path, n=3, with_picture=False):
     from pptx import Presentation
     from pptx.util import Inches
     prs = Presentation()
@@ -56,8 +56,25 @@ def make_starting_deck(path, n=3):
         for ph in slide.placeholders:
             if ph.placeholder_format.type in (2, 7):  # body/object
                 ph.text = "OLD-CONTENT-%d" % i
+        if with_picture and i == 0:
+            slide.shapes.add_picture(_tiny_png(), Inches(6), Inches(2), Inches(1))
     prs.save(path)
     return path
+
+
+def _tiny_png():
+    import io
+    try:
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (16, 16), (255, 0, 0)).save(buf, format="PNG")
+        return buf
+    except Exception:
+        # 1x1 red PNG bytes (fallback if Pillow is unavailable)
+        b64 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/"
+               "q842iQAAAABJRU5ErkJggg==")
+        import base64
+        return io.BytesIO(base64.b64decode(b64))
 
 
 def plan(n):
@@ -133,6 +150,18 @@ def main():
     footer2 = len(master_footer_text(prs2)) > 0
     check("starting_deck_edited_in_place", rc2 == 0 and edited and old_gone and leftover_removed and footer2,
           "rc=%d edited=%s old_gone=%s slides=%d footer=%s" % (rc2, edited, old_gone, len(prs2.slides), footer2))
+
+    # 3. starting deck with an old picture -> stale picture removed on edit
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    sd3 = make_starting_deck(os.path.join(tmp, "start_pic.pptx"), n=2, with_picture=True)
+    fp3 = os.path.join(tmp, "p3.json"); json.dump(plan(1), open(fp3, "w", encoding="utf-8"))
+    deck3 = os.path.join(tmp, "d3.pptx")
+    rc3, txt3 = run("build_deck.py", ["--plan", fp3, "--template", sd3, "--out", deck3])
+    prs3 = Presentation(deck3)
+    stale_pics = sum(1 for s in prs3.slides for sh in s.shapes
+                     if sh.shape_type == MSO_SHAPE_TYPE.PICTURE)
+    check("stale_picture_removed", rc3 == 0 and stale_pics == 0,
+          "rc=%d stale_pictures=%d" % (rc3, stale_pics))
 
     print(json.dumps({"name": "template_preservation_test",
                       "checks": len(results), "passed": sum(1 for _, o, _ in results if o),
