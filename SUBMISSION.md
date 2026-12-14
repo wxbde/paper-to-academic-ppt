@@ -40,9 +40,10 @@ python scripts/harbor_run.py /input/case.json /app/work /app/output
 `validate_plan.py` 的逐字核对能抓住「quote 不在原文 / 图表编号不存在 / 图注张冠李戴 / 页码越界 / 备注复读页面 /
 跨页重复主张 / claim 数字无原文锚点 / 示意图当数据 / 他人结果当本文结果 / 时长超限」等真实缺陷
 （negative_controls_test.py 23/23）。六类异常（页数超限/缺图/不可提取 PDF/模板占位符不足/字体缺失/渲染器缺失）
-人造触发均有诚实降级（exception_test.py 6/6）。模板真实使用由 template_preservation_test.py 证明
-（母版页脚/版式保留、起始稿就地编辑）。稳定性测试覆盖抽取/脚手架/纯 OOXML 与 python-pptx 两种构建的确定性（5/5）。
-确定性流水线端到端约 1 秒、自动化 6 项原本需手动的操作（measure_efficiency.py），LLM 只写 plan.json；
-大表格渲染为真实表格、多图并排列各有明确规则。
+人造触发均有诚实降级（exception_test.py 6/6）。模板真实使用由 template_preservation_test.py 证明（母版页脚/版式保留、起始稿就地编辑、旧图清除）。真实 PDF
+端到端由 real_pdf_test.py 证明（pdftotext 抽取标题/章节/图注/表注/页码拆分/数字原样，7 项）。稳定性测试覆盖
+抽取/脚手架/纯 OOXML 与 python-pptx 两种构建的确定性（5/5）。确定性流水线端到端约 1 秒、自动化 6 项原本需手动的操作、
+18 项自动校验（measure_efficiency.py，人工修改页数下降的代理指标），LLM 只写 plan.json；大表格渲染为真实表格、
+多图并排列各有明确规则。
 
 正式 3 案例的实际效果由平台 DeepSeek Harness 对照基础 Agent 运行得出；本仓库不预置正式案例答案。
