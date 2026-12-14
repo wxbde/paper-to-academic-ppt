@@ -222,7 +222,8 @@ def main():
 
         # one sentence per claim: block multi-sentence claims (the page should
         # carry ONE claim the audience remembers; the rest go to points/notes).
-        sentence_count = len([s for s in re.split(r"[。．.?!；;]", claim) if s.strip()])
+        # A '.' between digits (a decimal point) is not a sentence boundary.
+        sentence_count = len([s for s in re.split(r"[。．?!；;]|(?<!\d)\.(?!\d)", claim) if s.strip()])
         if sentence_count > 1:
             warn(f"slide #{idx} ({title}) claim has {sentence_count} sentences; keep one claim per page")
 
@@ -254,16 +255,24 @@ def main():
                     if isinstance(pg, int) and source_page_count and not (1 <= pg <= source_page_count):
                         ok = error(f"slide #{idx} ({title}) evidence[{ei}].page {pg} out of range 1..{source_page_count}")
 
-        # Every number in the claim must be traceable to the slide's evidence quotes or points.
+        # Every number in the claim must be traceable to the verbatim evidence
+        # quotes (numbers/units must not be rewritten in transit).
         claim_nums = numbers_in(claim)
         if claim_nums:
-            anchor_text = " ".join(
+            quote_text = " ".join(
                 [text_of(ev.get("quote")) for ev in (slide.get("evidence") or []) if isinstance(ev, dict)]
-                + [text_of(p) for p in (slide.get("points") or [])]
             )
-            anchor_nums = numbers_in(anchor_text)
-            for num in sorted(claim_nums - anchor_nums):
-                warn(f"slide #{idx} ({title}) claim number {num!r} has no evidence anchor (mismatch risk)")
+            quote_nums = numbers_in(quote_text)
+            for num in sorted(claim_nums - quote_nums):
+                warn(f"slide #{idx} ({title}) claim number {num!r} not found in any evidence quote (rewrite/fabrication risk)")
+
+        # figure captions declared in the plan must be verbatim in the source
+        # (guards against mounting a figure with the wrong caption / 张冠李戴).
+        for fig in slide.get("figures") or []:
+            if isinstance(fig, dict) and text_of(fig.get("caption")):
+                cap = text_of(fig.get("caption"))
+                if source_canon and canonical(cap) and canonical(cap) not in source_canon:
+                    ok = error(f"slide #{idx} ({title}) figure caption not found in source: {cap[:70]!r}")
 
         # notes must not be a verbatim repeat of the on-slide text (page/speech separation).
         on_slide = " ".join([claim] + [text_of(p) for p in slide.get("points", []) if isinstance(p, str)])
