@@ -37,6 +37,7 @@ python scripts/harbor_run.py /input/case.json /app/work /app/output
 | `negative_controls_test.py` | 校验反例回归 | `negative_controls_test.py` |
 | `exception_test.py` | 六类异常处置回归 | `exception_test.py` |
 | `template_preservation_test.py` | 模板母版/起始稿真实使用回归 | `template_preservation_test.py` |
+| `real_pdf_test.py` | 真实 PDF 端到端回归（夹具用 fpdf2，仅测试依赖） | `real_pdf_test.py` |
 
 ## 关键字段（plan.json）
 
