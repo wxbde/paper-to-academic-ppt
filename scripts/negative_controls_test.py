@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Negative-control tests: prove validate_plan.py actually catches each class
+of broken plan, and that a clean plan passes. Run from anywhere; writes temp
+files under the system temp dir.
+"""
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VALIDATE = os.path.join(HERE, "validate_plan.py")
+
+
+def base_plan():
+    return {
+        "case_id": "case-01",
+        "talk_goal": "让评审认可结论与证据强度一致",
+        "audience": "review",
+        "title": "Demo talk",
+        "duration_seconds": 600,
+        "qa_reserve_seconds": 120,
+        "max_slides": 3,
+        "spine": {"research_question": "Q", "method": "M",
+                  "results": ["R1"], "limitations": ["L1"]},
+        "slides": [
+            {"index": 1, "title": "Title page", "claim": "C1", "notes": "口语讲稿 N1",
+             "time_seconds": 100,
+             "evidence": [{"section": "1", "figure_or_table": None, "page": 1,
+                           "quote": "q1", "role": "support"}]},
+            {"index": 2, "title": "Method", "claim": "C2", "notes": "口语讲稿 N2",
+             "time_seconds": 100,
+             "evidence": [{"section": "2", "figure_or_table": None, "page": 2,
+                           "quote": "q2", "role": "support"}]},
+            {"index": 3, "title": "Conclusion", "claim": "C3", "notes": "口语讲稿 N3",
+             "time_seconds": 100,
+             "evidence": [{"section": "3", "figure_or_table": None, "page": 3,
+                           "quote": "q3", "role": "support"}]},
+        ],
+        "qa_prep": [{"question": "Q1", "answer": ["a"]}],
+        "omissions": [{"item": "x", "why": "y", "disposition": "dropped"}],
+    }
+
+
+SOURCE = {"text": "section 1 q1 section 2 q2 section 3 q3 Fig. 1 shows the main result",
+          "pages": [{"page": 1, "text": "section 1 q1"},
+                    {"page": 2, "text": "section 2 q2 Fig. 1 shows the main result"},
+                    {"page": 3, "text": "section 3 q3"}]}
+
+
+def run_validate(plan_path, source_text=None, extra=None):
+    cmd = [sys.executable, VALIDATE, plan_path]
+    if source_text:
+        cmd += ["--source-text", source_text]
+    if extra:
+        cmd += extra
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+
+def broken_variants():
+    out = []
+    # (name, mutate_fn, expected_fragment)
+    out.append(("placeholder", lambda d: d.update({"title": "PLACEHOLDER_x"}), "PLACEHOLDER"))
+    out.append(("missing_claim", lambda d: d["slides"][0].update({"claim": ""}), "missing claim"))
+    out.append(("empty_evidence", lambda d: d["slides"][0].update({"evidence": []}), "non-empty evidence"))
+    out.append(("bad_role", lambda d: d["slides"][0]["evidence"][0].update({"role": "wrong"}), "role invalid"))
+    out.append(("quote_not_in_source", lambda d: d["slides"][0]["evidence"][0].update({"quote": "NOT_IN_SOURCE_XYZ"}), "quote not found"))
+    out.append(("figure_not_in_source", lambda d: d["slides"][0]["evidence"][0].update({"figure_or_table": "Fig. 99"}), "figure_or_table not found"))
+    out.append(("page_out_of_range", lambda d: d["slides"][0]["evidence"][0].update({"page": 99}), "out of range"))
+    out.append(("notes_repeat", lambda d: d["slides"][0].update({"notes": "C1"}), "notes repeat"))
+    out.append(("time_exceeds", lambda d: d.update({"duration_seconds": 100, "qa_reserve_seconds": 0}), "exceeds"))
+    out.append(("bad_indices", lambda d: d["slides"][1].update({"index": 5}), "continuous"))
+    out.append(("missing_goal", lambda d: d.update({"talk_goal": ""}), "talk_goal"))
+    out.append(("bad_audience", lambda d: d.update({"audience": "unknown_type"}), "audience invalid"))
+    out.append(("missing_spine", lambda d: d.update({"spine": {}}), "spine"))
+    out.append(("empty_qa", lambda d: d.update({"qa_prep": []}), "qa_prep"))
+    out.append(("too_many_slides", lambda d: d.update({"max_slides": 1}), "exceed max_slides"))
+    out.append(("bad_claim_type", lambda d: d["slides"][0].update({"claim_type": "wrong"}), "claim_type invalid"))
+    return out
+
+
+def main():
+    failures = []
+    tmp = tempfile.mkdtemp(prefix="p2p_neg_")
+
+    # 1. clean plan passes
+    p = os.path.join(tmp, "clean.json")
+    json.dump(base_plan(), open(p, "w", encoding="utf-8"))
+    rc, text = run_validate(p)
+    if rc != 0:
+        failures.append("clean plan should pass but failed: %s" % text[-300:])
+
+    # 2. clean plan with source-text passes (quotes/figure/page all valid)
+    src = os.path.join(tmp, "source.json")
+    json.dump(SOURCE, open(src, "w", encoding="utf-8"))
+    rc, text = run_validate(p, source_text=src)
+    if rc != 0:
+        failures.append("clean plan+source should pass: %s" % text[-300:])
+
+    # 3. each broken variant must fail with its expected fragment
+    for name, mutate, frag in broken_variants():
+        d = base_plan()
+        mutate(d)
+        fp = os.path.join(tmp, name + ".json")
+        json.dump(d, open(fp, "w", encoding="utf-8"))
+        # quote/figure/page variants need source text to trigger their check
+        use_src = src if name in ("quote_not_in_source", "figure_not_in_source",
+                                  "page_out_of_range") else None
+        rc, text = run_validate(fp, source_text=use_src)
+        if rc == 0:
+            failures.append("%s: should FAIL but passed" % name)
+        elif frag.lower() not in text.lower():
+            failures.append("%s: failed but not on expected fragment %r" % (name, frag))
+
+    print(json.dumps({
+        "name": "negative_controls_test",
+        "checks": 2 + len(broken_variants()),
+        "passed": 2 + len(broken_variants()) - len(failures),
+        "failed": len(failures),
+        "failures": failures,
+    }, ensure_ascii=False, indent=2))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
