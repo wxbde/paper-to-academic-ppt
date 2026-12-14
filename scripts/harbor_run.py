@@ -209,9 +209,11 @@ def run(case_path, work_dir, output_dir):
     final["summary"] = ("%d slides; plan_validate=%s deck=%s verify=%s render=%s"
                         % (len(plan.get("slides") or []), plan_ok, deck_ok,
                            verify_ok, render["status"]))
-    final["uncertainty"] = final.get("uncertainty") or result["uncertainty"]
-    final["limits"] = final.get("limits") or [] + result["limits"]
-    final["sources"] = result["sources"]
+    final["uncertainty"] = (final.get("uncertainty") or []) + result["uncertainty"]
+    final["limits"] = (final.get("limits") or []) + result["limits"]
+    # Prefer the richer sources from make_result (plan.source_refs: paper+template);
+    # fall back to the probe's paper-only list.
+    final["sources"] = final.get("sources") or result["sources"]
     final["change_log"] = final.get("change_log") or [{
         "step": "harbor_run", "action": "validate+plan+build+verify+render",
         "reason": "end-to-end paper-to-PPT pipeline"}]
