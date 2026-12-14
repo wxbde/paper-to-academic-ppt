@@ -32,8 +32,10 @@ python scripts/harbor_run.py /input/case.json /app/work /app/output
 | `make_result.py` | result.json 骨架 | `make_result.py --plan plan.json [--case case.json] --out result.json` |
 | `harbor_run.py` | 一键编排（两阶段） | `harbor_run.py case.json work out` |
 | `baseline_compare.py` | 朴素基线 8 维对照 | `baseline_compare.py paper.json plan.json [case.json]` |
+| `measure_efficiency.py` | 端到端耗时 + 自动化操作数 | `measure_efficiency.py` |
 | `stability_test.py` | 确定性回归 | `stability_test.py` |
 | `negative_controls_test.py` | 校验反例回归 | `negative_controls_test.py` |
+| `exception_test.py` | 六类异常处置回归 | `exception_test.py` |
 
 ## 关键字段（plan.json）
 
