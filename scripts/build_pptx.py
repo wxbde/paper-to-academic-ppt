@@ -847,12 +847,22 @@ def plan_to_internal(plan):
             fig_ref = str(figs[0])
         notes = s.get("notes") or ""
         transition = s.get("transition") or ""
+        bullets = list(s.get("points", []))
+        # render a declared table as indented text lines in the pure-OOXML
+        # fallback (real table shapes are produced by build_deck.py).
+        tbl = s.get("table")
+        if isinstance(tbl, dict) and tbl.get("rows"):
+            hdr = tbl.get("header") or []
+            if hdr:
+                bullets.append(" | ".join(str(x) for x in hdr))
+            for row in tbl["rows"]:
+                bullets.append(" | ".join(str(x) for x in row))
         slides.append({
             "id": "s%02d" % i,
             "kind": kind,
             "title": title,
             "claim": s.get("claim", ""),
-            "bullets": s.get("points", []),
+            "bullets": bullets,
             "figure_ref": fig_ref,
             "evidence": evidence,
             "notes": {"transition": notes + (" " + transition if transition else ""),
