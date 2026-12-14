@@ -136,10 +136,34 @@ def main():
     elif "rewrite/fabrication risk" not in text:
         failures.append("unanchored_number: warning fragment not emitted")
 
+    # 5. schematic-as-data and other-work-as-ours -> non-blocking WARNING heuristics
+    #    (these heuristics read claim+quote directly, so no --source-text is needed)
+    d = base_plan()
+    d["slides"][0].update({"claim_type": "measurement", "claim": "Our pipeline overview"})
+    d["slides"][0]["evidence"][0].update({"quote": "schematic overview of our pipeline"})
+    fp = os.path.join(tmp, "schematic_as_data.json")
+    json.dump(d, open(fp, "w", encoding="utf-8"))
+    rc, text = run_validate(fp)
+    if rc != 0:
+        failures.append("schematic_as_data: should WARN (exit 0) but failed: %s" % text[-200:])
+    elif "schematic, not data" not in text:
+        failures.append("schematic_as_data: warning fragment not emitted: %s" % text[-200:])
+
+    d = base_plan()
+    d["slides"][0].update({"claim_type": "measurement", "claim": "Our method improves X"})
+    d["slides"][0]["evidence"][0].update({"quote": "Previous work found X"})
+    fp = os.path.join(tmp, "other_work_as_ours.json")
+    json.dump(d, open(fp, "w", encoding="utf-8"))
+    rc, text = run_validate(fp)
+    if rc != 0:
+        failures.append("other_work_as_ours: should WARN (exit 0) but failed: %s" % text[-200:])
+    elif "他人结果" not in text:
+        failures.append("other_work_as_ours: warning fragment not emitted: %s" % text[-200:])
+
     print(json.dumps({
         "name": "negative_controls_test",
-        "checks": 2 + len(broken_variants()) + 1,
-        "passed": 2 + len(broken_variants()) + 1 - len(failures),
+        "checks": 2 + len(broken_variants()) + 1 + 2,
+        "passed": 2 + len(broken_variants()) + 1 + 2 - len(failures),
         "failed": len(failures),
         "failures": failures,
     }, ensure_ascii=False, indent=2))
