@@ -209,6 +209,39 @@ def place_figures(slide, image_paths, text_ph, prs):
     return placed
 
 
+def set_table(slide, table_spec, prs):
+    """Render a table (list of rows) as a real PowerPoint table, placed in the
+    lower part of the slide. Large tables should be trimmed to key rows by the
+    LLM before calling this; the full table belongs in a backup slide."""
+    if not isinstance(table_spec, dict):
+        return False
+    header = table_spec.get("header") or []
+    rows = table_spec.get("rows") or []
+    if not rows:
+        return False
+    cols = max(len(header), max((len(r) for r in rows), default=0)) or 1
+    header = list(header) + [""] * (cols - len(header))
+    n_rows = len(rows) + 1
+    slide_w = prs.slide_width
+    slide_h = prs.slide_height
+    left = int(slide_w * 0.06)
+    top = int(slide_h * 0.55)
+    width = int(slide_w * 0.88)
+    height = int(slide_h * 0.38)
+    try:
+        table_shape = slide.shapes.add_table(n_rows, cols, left, top, width, height)
+    except Exception:
+        return False
+    table = table_shape.table
+    for j, h in enumerate(header):
+        table.cell(0, j).text = text_of(h)
+    for i, row in enumerate(rows, start=1):
+        row = list(row) + [""] * (cols - len(row))
+        for j, v in enumerate(row):
+            table.cell(i, j).text = text_of(v)
+    return True
+
+
 def set_notes(slide, notes, transition, seconds, claim_type, evidence_strength):
     try:
         notes_slide = slide.notes_slide
@@ -349,6 +382,8 @@ def main():
         images = figure_images(slide_plan, plan_dir)
         if images:
             place_figures(slide, images, text_ph, prs)
+        if slide_plan.get("table"):
+            set_table(slide, slide_plan["table"], prs)
         set_notes(
             slide,
             slide_plan.get("notes"),
